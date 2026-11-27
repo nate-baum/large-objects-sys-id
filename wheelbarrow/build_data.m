@@ -22,12 +22,6 @@ win_vicon    = 11;
 deg          = 4;
 
 %============================================================================================
-log_msg('build_data', 'Load CAD prior');
-
-phi_sw = build_sw_prior();
-
-
-%============================================================================================
 log_msg('build_data', 'Load VICON data');
 
 VICON_start_index  = 1008;
@@ -270,7 +264,7 @@ data.pitch = pitch;
 data.roll  = roll;
 data.yaw   = yaw;
 
-save('results/wheelbarrow_data.mat', 'data', 'phi_sw', 'dt');
+save('results/wheelbarrow_data.mat', 'data', 'dt');
 log_msg('build_data', 'saved wheelbarrow_data.mat (%d samples)', N);
 
 
@@ -324,11 +318,3 @@ function R_C_W = compute_contact_to_world_rotation(R_B_W)
     end
 end
 
-function phi_sw = build_sw_prior()
-    m     = 45.0;
-    r_com = [-0.1121; 0.4498; 0.0004];
-    I_com = [3.6670  0.0553  0.0046;
-             0.0553  1.0924  0.0008;
-             0.0046  0.0008  3.1350];
-    phi_sw = com_inertia_to_phi(m, r_com, I_com);
-end

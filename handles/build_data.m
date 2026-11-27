@@ -2,19 +2,21 @@ clear;
 clc;
 close all;
 
-addpath('.');
-addpath('../utils/load_cell');
-addpath('../utils/imu');
-addpath('../utils/rigid_body');
-addpath('../utils/filter');
-addpath('../utils/log');
+script_dir = fileparts(mfilename('fullpath'));
+repo_dir = fileparts(script_dir);
+addpath(script_dir);
+addpath(fullfile(repo_dir, 'utils', 'load_cell'));
+addpath(fullfile(repo_dir, 'utils', 'imu'));
+addpath(fullfile(repo_dir, 'utils', 'rigid_body'));
+addpath(fullfile(repo_dir, 'utils', 'filter'));
+addpath(fullfile(repo_dir, 'utils', 'log'));
 
 %============================================================================================
 % Wheelbarrow handle
 
 cfg = struct();
-cfg.LC_filename     = 'data/exp1_036.mat';
-cfg.IMU_filename    = 'data/IMU_Single.csv';
+cfg.LC_filename     = fullfile(script_dir, 'data', 'exp1_036.mat');
+cfg.IMU_filename    = fullfile(script_dir, 'data', 'IMU_Single.csv');
 cfg.downsample      = 1;
 cfg.LC_start_index  = 17757;
 cfg.IMU_start_index = 9463;
@@ -22,7 +24,7 @@ cfg.start_offset    = 5000;
 cfg.n_samples       = 96500;
 cfg.win             = 101;
 cfg.deg             = 4;
-cfg.out_file        = 'results/wb_handle_data.mat';
+cfg.out_file        = fullfile(script_dir, 'results', 'wb_handle_data.mat');
 
 m_h_cad = 0.9;
 L_h     = 0.15;
@@ -41,8 +43,8 @@ build_handle_data(cfg);
 % Door handle
 
 cfg = struct();
-cfg.LC_filename     = 'data/exp1_038.mat';
-cfg.IMU_filename    = 'data/IMU_Door.csv';
+cfg.LC_filename     = fullfile(script_dir, 'data', 'exp1_038.mat');
+cfg.IMU_filename    = fullfile(script_dir, 'data', 'IMU_Door.csv');
 cfg.downsample      = 1;
 cfg.LC_start_index  = 16309;
 cfg.IMU_start_index = 9760;
@@ -50,7 +52,7 @@ cfg.start_offset    = 5000;
 cfg.n_samples       = 95000;
 cfg.win             = 101;
 cfg.deg             = 3;
-cfg.out_file        = 'results/door_handle_data.mat';
+cfg.out_file        = fullfile(script_dir, 'results', 'door_handle_data.mat');
 
 m_h_cad = 1.5;
 L_h     = 0.3;

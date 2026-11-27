@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wheelbarrow marker playback</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <div id="scene"></div>
+  <section class="controls">
+    <button id="play">Play</button><button id="reset">Reset</button>
+    <button id="labels" aria-pressed="false">Labels: Off</button>
+    <input id="timeline" type="range" min="0" value="0" step="1" aria-label="Timeline">
+    <span id="time">0.0 / 212.0 s</span>
+    <label><input id="showRaw" type="checkbox"> Raw</label>
+    <label><input id="showAligned" type="checkbox" checked> Aligned</label>
+    <label><input id="showReference" type="checkbox"> Reference</label>
+    <span id="status"></span>
+    <label>Speed <select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select>x</label>
+  </section>
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>

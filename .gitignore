@@ -1,4 +1,14 @@
 wheelbarrow/results/
 door/results/
+door/tikz/build/
+wheelbarrow/tikz/build/
 handles/results/
+/door/tikz/data/
+/door/tikz/results/
+/wheelbarrow/tikz/data/
+/wheelbarrow/tikz/results/
+/local/
 *.asv
+/reviews/
+/junk/
+/media/

@@ -1,18 +1,22 @@
-clear; 
-clc; 
+clear;
+clc;
 close all;
 
-addpath('../utils/vicon');
-addpath('../utils/load_cell');
-addpath('../utils/imu');
-addpath('../utils/log');
-addpath('../utils/filter');
-addpath('../utils/rigid_body');
+script_dir = fileparts(mfilename('fullpath'));
+door_dir = fileparts(script_dir);
+results_dir = fullfile(door_dir, 'results');
+data_dir = script_dir;
+if ~isfolder(results_dir)
+    mkdir(results_dir);
+end
 
-L1 = 11.25 * 0.0254;
-L2 = 10.75 * 0.0254;
-L3 = 10.25 * 0.0254;
-L4 = 13.75 * 0.0254;
+addpath(fullfile(door_dir, '..', 'utils', 'vicon'));
+addpath(fullfile(door_dir, '..', 'utils', 'load_cell'));
+addpath(fullfile(door_dir, '..', 'utils', 'imu'));
+addpath(fullfile(door_dir, '..', 'utils', 'log'));
+addpath(fullfile(door_dir, '..', 'utils', 'filter'));
+addpath(fullfile(door_dir, '..', 'utils', 'rigid_body'));
+
 downsample        = 10;
 start_offset      = 900;
 n_samples         = 15400;
@@ -28,8 +32,8 @@ log_msg('build_data', 'Load VICON data');
 win_vicon = 31;
 deg_vicon = 4;
 
-marker_data_s = load_VICON_raw('data/Trajectories.csv');
-marker_static_data_s = load_VICON_raw('data/Static.csv');
+marker_data_s = load_VICON_raw(fullfile(data_dir, 'Trajectories.csv'));
+marker_static_data_s = load_VICON_raw(fullfile(data_dir, 'Static.csv'));
 VICON_dexes = (VICON_start_index + start_offset):(VICON_start_index + n_samples + start_offset);
 marker_data = marker_data_s(:, :, VICON_dexes);
 
@@ -44,7 +48,7 @@ log_msg('build_data', 'Load force/torque sensor data');
 
 LC_start_index    = 2082;
 
-[w_S_S, ~, t] = load_LC('data/exp1_021.mat', ...
+[w_S_S, ~, t] = load_LC(fullfile(data_dir, 'exp1_021.mat'), ...
                     downsample, ...
                     LC_start_index, ...
                     start_offset, ...
@@ -58,7 +62,7 @@ IMU_start_index     = 787;
 win_imu             = 101;   
 deg_imu             = 4;
 
-[aS_S, aaS_S, avS_S] = load_IMU('data/IMU_Door.csv',...
+[aS_S, aaS_S, avS_S] = load_IMU(fullfile(data_dir, 'IMU_Door.csv'),...
                                         win_imu, ...
                                         deg_imu, ...
                                         downsample, ...
@@ -91,26 +95,26 @@ b_S = compute_static_preload(w_S_S, w_S_hat, static_preload_idx);
 %============================================================================================
 log_msg('build_data', 'VICON-based dynamics');
 
-door_angle = zeros(1, N);
+D = struct();
+D.N = N;
+D.t = t;
+D.q1 = zeros(1, N);
 for k = 1:N
     x_hat = R_B_W(1:3, 1, k);
-    door_angle(k) = atan2(x_hat(2), x_hat(1));
+    D.q1(k) = atan2(x_hat(2), x_hat(1));
 end
 
-door_angle = unwrap(door_angle);
-door_angle = door_angle - door_angle(1);
-door_angle = -door_angle;
+D.q1 = unwrap(D.q1);
+D.q1 = D.q1 - D.q1(1);
+D.q1 = -D.q1;
 
-omega_z_vicon = differentiate_and_sgolay(door_angle, 1, dt, win_vicon, deg_vicon);
-alpha_z_vicon = differentiate_and_sgolay(door_angle, 2, dt, win_vicon, deg_vicon);
+D.q1_dot = differentiate_and_sgolay(D.q1, 1, dt, win_vicon, deg_vicon);
+D.q1_ddot = differentiate_and_sgolay(D.q1, 2, dt, win_vicon, deg_vicon);
 
 % -------------------- select dynamic measurement type -------------------
 
-omega_z = omega_z_vicon;
-alpha_z = alpha_z_vicon;
-
-% omega_z = omega_z_imu;
-% alpha_z = alpha_z_imu;
+% D.q1_dot = q1_dot_imu;
+% D.q1_ddot = q1_ddot_imu;
 
 %============================================================================================
 log_msg('build_data', 'compute tau_ext');
@@ -127,115 +131,16 @@ for k = 1:N
     wrench_B(:,k) = W_S_B(:,:,k) * (w_S_S(:,k) - w_S_hat(:,k) - b_S);
 end
 
-tau_ext = wrench_B(6,:);
+D.tau_ext = wrench_B(6,:);
 
 
-%============================================================================================
-log_msg('build_data', 'compute fourbar linkage');
-
-[phi, nu] = freudenstein_phi(door_angle, L1, L2, L3, L4);
-
-phi_dot = omega_z .* nu;
-
-theta_bc = deg2rad(69);
-theta_l  = deg2rad(25);
-width_bc = deg2rad(2);
-width_l  = deg2rad(2);
-
-opening   = (phi_dot > 0) & (door_angle < theta_bc);
-backcheck = (phi_dot > 0) & (door_angle >= theta_bc);
-sweep     = (phi_dot < 0) & (door_angle > theta_l);
-latch     = (phi_dot < 0) & (door_angle <= theta_l);
-
-w_bc = 0.5*(1 + tanh((door_angle - theta_bc) ./ width_bc));
-w_l = 0.5*(1 + tanh((theta_l - door_angle) ./ width_l));
-w_s = 1 - w_l;
-
-
-%% Quasistatic spring (closer) model and regression reference y
-%============================================================================================
-log_msg('build_data', 'compute closer spring model');
-
-idx_qs_raw  = 1:6023;
-deg_qs      = 3;
-vel_thresh  = 0.02;   % rad/s
-
-is_truly_static = abs(omega_z(idx_qs_raw)) < vel_thresh;
-idx_qs = idx_qs_raw(is_truly_static);
-
-nu_qs    = nu(idx_qs);
-tau_s_qs = -tau_ext(idx_qs)' ./ nu_qs';
-
-p_phi = polyfit(phi(idx_qs)', tau_s_qs, deg_qs);
-
-tau_s_hat = polyval(p_phi, phi(:)) .* nu(:);   % nu*tau_s_hat(phi)
-
-
-log_msg('build_data', 'regression reference, y');
-%============================================================================================
-
-y = tau_ext(:) + tau_s_hat;   % y = tau_ext + nu*tau_s_hat(phi)
-
-% -------------------------------------------------------------------------
-% Save
-% -------------------------------------------------------------------------
-
-data = struct();
-data.N     = N;
-data.t     = t;
-
-data.theta   = door_angle;    % rad, VICON-derived
-data.omega_z = omega_z; % rad/s, chosen dynamics source
-data.alpha_z = alpha_z; % rad/s^2, chosen dynamics source (VICON-derived)
-
-data.phi     = phi;           % rad, pinion angle from four-bar kinematics
-data.phi_dot = phi_dot;       % rad/s, pinion angular rate
-data.nu      = nu;            % dphi/dtheta, four-bar velocity ratio
-
-data.theta_bc = theta_bc;         % rad, backcheck zone boundary
-data.theta_l  = theta_l;          % rad, latch zone boundary
-data.width_bc = width_bc;         % rad, backcheck zone tanh-blend width
-data.width_l  = width_l;          % rad, latch zone tanh-blend width
-data.opening   = opening;
-data.backcheck = backcheck;
-data.sweep     = sweep;
-data.latch     = latch;
-
-data.w_bc = w_bc;
-data.w_s  = w_s;
-data.w_l  = w_l;
-
-data.idx_qs_raw     = idx_qs_raw;
-data.is_truly_static = is_truly_static;
-data.idx_qs          = idx_qs;
-data.tau_s_qs         = tau_s_qs;
-
-data.tau_ext = tau_ext;   % Nm, about hinge z-axis
-data.y         = y;           % regression reference: tau_ext - nu*tau_s_hat(phi)
-data.p_phi     = p_phi;       % quasistatic cubic spring coeffs (vs phi)
-
-save('results/door_data.mat', 'data');
-log_msg('build_data', 'saved results/door_data.mat (%d samples)', N);
+save(fullfile(results_dir, 'door_data.mat'), 'D');
+log_msg('build_data', 'saved %s (%d samples)', fullfile(results_dir, 'door_data.mat'), N);
 
 
 %%
 % helper functions
 
-
-function [phi, dphi_dtheta] = freudenstein_phi(theta, L1, L2, L3, L4)
-    K1 = L4 / L1;
-    K4 = L4 / L2;
-    K5 = (L3^2 - L4^2 - L1^2 - L2^2) / (2 * L1 * L2);
-
-    D = cos(theta) - K1 + K4 * cos(theta) + K5;
-    E = -2 * sin(theta);
-    F = K1 + (K4 - 1) * cos(theta) + K5;
-
-    gamma = 2 * atan((-E - sqrt(E .^ 2 - 4 * D .* F)) ./ (2 * D));
-    phi = pi + theta - gamma;
-
-    dphi_dtheta = gradient(phi) ./ gradient(theta);
-end
 
 
 function [R_B_W, r_WB_W] = compute_body_frame_in_world(aligned_marker_data)

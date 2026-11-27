@@ -1,0 +1,114 @@
+\documentclass[tikz,border=0pt]{standalone}
+\renewcommand{\rmdefault}{ptm}\selectfont
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% Okabe--Ito palette.
+\definecolor{xpos}{RGB}{230,159,0}
+\definecolor{ypos}{RGB}{0,158,115}
+\definecolor{pitch}{RGB}{86,180,233}
+\definecolor{camber}{RGB}{213,94,0}
+\definecolor{yaw}{RGB}{204,121,167}
+\definecolor{reference}{RGB}{0,0,0}
+\definecolor{cadmodel}{RGB}{213,94,0}
+\definecolor{cadfit}{RGB}{0,114,178}
+
+\begin{document}
+\begin{tikzpicture}[x=1in,y=1in]
+\useasboundingbox (0,0) rectangle (3.5,3.80);
+
+\pgfplotsset{wb axis/.style={
+    scale only axis, clip mode=individual,
+    width=2.80in, height=0.60in,
+    xmin=0, xmax=23,
+    xtick={5,10,15,20},
+    minor xtick={2.5,7.5,12.5,17.5,22.5},
+    axis lines=left,
+    axis line style={line width=0.35pt},
+    tick style={line width=0.35pt},
+    grid=both,
+    major grid style={draw=gray!25,line width=0.2pt},
+    minor grid style={draw=gray!15,line width=0.15pt},
+    minor tick num=1,
+    tick label style={font=\fontsize{8}{9.6}\selectfont},
+    yticklabel style={xshift=2pt},
+    xticklabel style={yshift=0pt},
+    xlabel style={yshift=3pt},
+    label style={font=\fontsize{8}{9.6}\selectfont},
+    unbounded coords=jump,
+    table/col sep=comma}}
+
+% Position panel.
+\begin{axis}[wb axis,at={(0.65in,2.90in)},anchor=south west,
+    ymin=0.35,ymax=1.45,
+    ytick={0.5,1},
+    xticklabel=\empty, ylabel=\empty]
+\addplot[xpos,line width=1pt] table[x=t,y=x,col sep=comma] {data/wheelbarrow_results.csv};
+\addplot[ypos,line width=1pt] table[x=t,y=y,col sep=comma] {data/wheelbarrow_results.csv};
+\end{axis}
+
+% Orientation panel.
+\begin{axis}[wb axis,at={(0.65in,2.275in)},anchor=south west,
+    ymin=-20,ymax=55,
+    ytick={0,40},
+    xticklabel=\empty, ylabel=\empty]
+\addplot[pitch,line width=1pt] table[x=t,y=theta,col sep=comma] {data/wheelbarrow_results.csv};
+\addplot[camber,line width=1pt] table[x=t,y=phi,col sep=comma] {data/wheelbarrow_results.csv};
+\addplot[yaw,line width=1pt] table[x=t,y=gamma,col sep=comma] {data/wheelbarrow_results.csv};
+\end{axis}
+
+% Wrench panels.
+\begin{axis}[wb axis,at={(0.65in,1.65in)},anchor=south west,
+    ymin=-80,ymax=90,
+    ytick={-50,0,50},
+    xticklabel=\empty, ylabel=\empty]
+\addplot[cadmodel,line width=1pt] table[x=t,y=nx_cad,col sep=comma] {data/wheelbarrow_results.csv};
+\addplot[cadfit,line width=1pt] table[x=t,y=nx_cad_fit,col sep=comma] {data/wheelbarrow_results.csv};
+\addplot[reference,line width=0.5pt] table[x=t,y=nx_measured,col sep=comma] {data/wheelbarrow_results.csv};
+\end{axis}
+\begin{axis}[wb axis,at={(0.65in,1.025in)},anchor=south west,
+    ymin=40,ymax=250,
+    ytick={100,200},
+    xticklabel=\empty, ylabel=\empty]
+\addplot[cadmodel,line width=1pt] table[x=t,y=ny_cad,col sep=comma] {data/wheelbarrow_results.csv};
+\addplot[cadfit,line width=1pt] table[x=t,y=ny_cad_fit,col sep=comma] {data/wheelbarrow_results.csv};
+\addplot[reference,line width=0.5pt] table[x=t,y=ny_measured,col sep=comma] {data/wheelbarrow_results.csv};
+\end{axis}
+\begin{axis}[wb axis,at={(0.65in,0.40in)},anchor=south west,
+    ymin=-85,ymax=80,
+    ytick={-50,0,50},
+    xlabel={Time (s)}, ylabel=\empty,
+    xtick={5,10,15,20},
+    extra x ticks={0},
+    extra x tick labels={0},
+    extra x tick style={grid=none,tick style={draw=none}}]
+\addplot[cadmodel,line width=1pt] table[x=t,y=nz_cad,col sep=comma] {data/wheelbarrow_results.csv};
+\addplot[cadfit,line width=1pt] table[x=t,y=nz_cad_fit,col sep=comma] {data/wheelbarrow_results.csv};
+\addplot[reference,line width=0.5pt] table[x=t,y=nz_measured,col sep=comma] {data/wheelbarrow_results.csv};
+\end{axis}
+
+% Fixed, shared y-label centerline.
+\tikzset{fixed ylabel/.style={font=\fontsize{8}{9.6}\selectfont,anchor=center,inner sep=0pt,align=center}}
+\node[fixed ylabel] at (0.20in,3.20in) {Pos.\\(m)};
+\node[fixed ylabel] at (0.20in,2.575in) {Angle\\(deg)};
+\node[fixed ylabel] at (0.20in,1.95in) {$n_x$\\(Nm)};
+\node[fixed ylabel] at (0.20in,1.325in) {$n_y$\\(Nm)};
+\node[fixed ylabel] at (0.20in,0.70in) {$n_z$\\(Nm)};
+
+% One shared 2-by-4 legend in the dedicated upper canvas area.
+\node[anchor=north west,inner sep=0pt] at (0.40in,3.80in) {\begingroup
+\fontsize{8}{9.6}\selectfont
+\begin{tabular}{@{}cccc@{}}
+\begin{tikzpicture}[baseline=-0.55ex]\draw[xpos,line width=1pt] (0,0) -- (0.18in,0);\node[anchor=west] at (0.22in,0) {$x_c$};\end{tikzpicture} &
+\begin{tikzpicture}[baseline=-0.55ex]\draw[ypos,line width=1pt] (0,0) -- (0.18in,0);\node[anchor=west] at (0.22in,0) {$y_c$};\end{tikzpicture} &
+\begin{tikzpicture}[baseline=-0.55ex]\draw[pitch,line width=1pt] (0,0) -- (0.18in,0);\node[anchor=west] at (0.22in,0) {Pitch};\end{tikzpicture} &
+\begin{tikzpicture}[baseline=-0.55ex]\draw[camber,line width=1pt] (0,0) -- (0.18in,0);\node[anchor=west] at (0.22in,0) {Camber};\end{tikzpicture} \\
+\begin{tikzpicture}[baseline=-0.55ex]\draw[yaw,line width=1pt] (0,0) -- (0.18in,0);\node[anchor=west] at (0.22in,0) {Yaw};\end{tikzpicture} &
+\begin{tikzpicture}[baseline=-0.55ex]\draw[reference,line width=0.5pt] (0,0) -- (0.18in,0);\node[anchor=west] at (0.22in,0) {Measured};\end{tikzpicture} &
+\begin{tikzpicture}[baseline=-0.55ex]\draw[cadmodel,line width=1pt] (0,0) -- (0.18in,0);\node[anchor=west] at (0.22in,0) {CAD};\end{tikzpicture} &
+\begin{tikzpicture}[baseline=-0.55ex]\draw[cadfit,line width=1pt] (0,0) -- (0.18in,0);\node[anchor=west] at (0.22in,0) {CAD fit};\end{tikzpicture}
+\end{tabular}
+\endgroup};
+
+\end{tikzpicture}
+\end{document}

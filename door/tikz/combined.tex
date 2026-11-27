@@ -1,0 +1,134 @@
+\documentclass[tikz,border=0pt]{standalone}
+\renewcommand{\rmdefault}{ptm}\selectfont
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% Okabe--Ito colorblind-safe palette, used consistently throughout.
+\definecolor{opening}{RGB}{230,159,0}
+\definecolor{closing}{RGB}{0,158,115}
+\definecolor{linear}{RGB}{86,180,233}
+\definecolor{cubic}{RGB}{204,121,167}
+\definecolor{zoned}{RGB}{0,114,178}
+\definecolor{constant}{RGB}{213,94,0}
+\definecolor{reference}{RGB}{0,0,0}
+
+\begin{document}
+\begin{tikzpicture}[x=1in,y=1in]
+% The canvas itself is exactly 3.5 x 4.0 in. All axes below are placed
+% directly in this coordinate system; no pre-rendered figure is embedded.
+\useasboundingbox (0,0) rectangle (3.5,3.60);
+
+% Spring axis: its plot box ends at y=3.98 in, 0.02 in below canvas top.
+\begin{axis}[
+    at={(0.65in,2.505in)}, anchor=south west,
+    scale only axis, clip mode=individual,
+    width=1.325in, height=1.075in,
+    xmin=1.8, xmax=4.45, ymin=-1, ymax=17.5,
+    xtick={2,3,4}, ytick={0,5,10,15},
+    xlabel={$q_2$ (rad)},
+    xlabel style={yshift=5pt},
+    axis lines=left,
+    axis line style={line width=0.45pt}, tick style={line width=0.45pt},
+    grid=both,
+    major grid style={draw=gray!25,line width=0.25pt},
+    minor grid style={draw=gray!16,line width=0.2pt},
+    minor tick num=1,
+    tick label style={font=\fontsize{8}{9.6}\selectfont},
+    yticklabel style={xshift=2pt},
+    xticklabel style={yshift=2pt},
+    label style={font=\fontsize{8}{9.6}\selectfont},
+    legend style={
+        at={(1.02,0.985)}, anchor=north west, draw=none, fill=none,
+        font=\fontsize{7}{8.4}\selectfont, cells={anchor=west}, row sep=0pt,
+    },
+    legend cell align=left,
+]
+\addplot[forget plot,only marks,mark layer=like plot,mark=*,mark size=0.55pt,
+    draw=opening,fill=opening]
+    table[x=spring_opening_q2,y=spring_opening,col sep=comma] {data/door_results.csv};
+\addplot[forget plot,only marks,mark layer=like plot,mark=*,mark size=0.55pt,
+    draw=closing,fill=closing]
+    table[x=spring_closing_q2,y=spring_closing,col sep=comma] {data/door_results.csv};
+\addplot[forget plot,color=linear,line width=1pt]
+    table[x=spring_linear_q2,y=spring_linear,col sep=comma] {data/door_results.csv};
+\addplot[forget plot,color=cubic,line width=1pt]
+    table[x=spring_cubic_q2,y=spring_cubic,col sep=comma] {data/door_results.csv};
+\addlegendimage{only marks,mark=*,mark size=0.55pt,draw=opening,fill=opening}
+\addlegendentry{Opening data}
+\addlegendimage{only marks,mark=*,mark size=0.55pt,draw=closing,fill=closing}
+\addlegendentry{Closing data}
+\addlegendimage{color=linear,line width=1pt}
+\addlegendentry{Linear spring fit}
+\addlegendimage{color=cubic,line width=1pt}
+\addlegendentry{Cubic spring fit}
+\addlegendimage{color=zoned,line width=1pt}
+\addlegendentry{Zoned + cubic model}
+\addlegendimage{color=constant,line width=1pt}
+\addlegendentry{Constant + linear model}
+\addlegendimage{color=reference,line width=0.5pt}
+\addlegendentry{Measured}
+\addlegendimage{only marks,mark=*,mark size=2pt,line width=0.8pt,mark options={fill=zoned,draw=constant}}
+\addlegendentry{Forward simulation start}
+\end{axis}
+
+% Door result, with all elements placed directly on the shared canvas.
+\pgfplotsset{door axis/.style={
+    scale only axis, width=2.80in, height=0.60in,
+    xmin=0, xmax=33, axis lines=left,
+    xtick={5,10,15,20,25,30},
+    minor xtick={2.5,7.5,12.5,17.5,22.5,27.5,32.5},
+    axis line style={line width=0.35pt}, tick style={line width=0.35pt},
+    grid=both, major grid style={draw=gray!25,line width=0.2pt},
+    minor grid style={draw=gray!15,line width=0.15pt}, minor tick num=1,
+    tick label style={font=\fontsize{8}{9.6}\selectfont},
+    yticklabel style={xshift=2pt},
+    xticklabel style={yshift=2pt},
+    xlabel style={yshift=5pt},
+    label style={font=\fontsize{8}{9.6}\selectfont},
+    unbounded coords=jump, table/col sep=comma}}
+
+\begin{axis}[door axis,at={(0.65in,1.555in)},anchor=south west,
+    ymin=-10,ymax=75,
+    ytick={0,50},
+    xticklabel=\empty]
+\addplot[zoned,line width=1pt] table[x expr=\thisrow{time}-138,y=position_zoned_cubic] {data/door_results.csv};
+\addplot[constant,line width=1pt] table[x expr=\thisrow{time}-138,y=position_constant_linear] {data/door_results.csv};
+\addplot[reference,line width=0.5pt] table[x expr=\thisrow{time}-138,y=position_reference] {data/door_results.csv};
+\addplot[only marks,mark=*,mark size=2pt,line width=0.8pt,mark options={fill=zoned,draw=constant}]
+    table[x expr=\thisrow{start_time}-138,y=start_position_zoned] {data/door_results.csv};
+\end{axis}
+
+\begin{axis}[door axis,at={(0.65in,0.930in)},anchor=south west,
+    ymin=-100,ymax=100,
+    ytick={-75,0,75},
+    xticklabel=\empty]
+\addplot[zoned,line width=1pt] table[x expr=\thisrow{time}-138,y=velocity_zoned_cubic] {data/door_results.csv};
+\addplot[constant,line width=1pt] table[x expr=\thisrow{time}-138,y=velocity_constant_linear] {data/door_results.csv};
+\addplot[reference,line width=0.5pt] table[x expr=\thisrow{time}-138,y=velocity_reference] {data/door_results.csv};
+\addplot[only marks,mark=*,mark size=2pt,line width=0.8pt,mark options={fill=zoned,draw=constant}]
+    table[x expr=\thisrow{start_time}-138,y=start_velocity_zoned] {data/door_results.csv};
+\end{axis}
+
+\begin{axis}[door axis,at={(0.65in,0.305in)},anchor=south west,
+    ymin=-20,ymax=25,
+    ytick={-20,0,20},
+    xlabel={Time (s)},
+    xtick={5,10,15,20,25,30},
+    extra x ticks={0},
+    extra x tick labels={0},
+    extra x tick style={grid=none,tick style={draw=none}}]
+\addplot[zoned,line width=1pt] table[x expr=\thisrow{time}-138,y=torque_zoned_cubic] {data/door_results.csv};
+\addplot[constant,line width=1pt] table[x expr=\thisrow{time}-138,y=torque_constant_linear] {data/door_results.csv};
+\addplot[reference,line width=0.5pt] table[x expr=\thisrow{time}-138,y=torque_reference] {data/door_results.csv};
+\end{axis}
+
+% Fixed-x y labels, centered vertically in their associated plot boxes.
+\tikzset{fixed ylabel/.style={
+    font=\fontsize{8}{9.6}\selectfont, anchor=center, inner sep=0pt, align=center}}
+\node[fixed ylabel] at (0.20in,3.0425in) {$\tau_s$\\(Nm)};
+\node[fixed ylabel] at (0.20in,1.855in) {$q_1$\\(deg)};
+\node[fixed ylabel] at (0.20in,1.230in) {$\dot{q}_1$\\(deg/s)};
+\node[fixed ylabel] at (0.20in,0.605in) {$\tau$\\(Nm)};
+
+\end{tikzpicture}
+\end{document}
